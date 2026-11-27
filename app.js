@@ -701,7 +701,7 @@ async function finish() {
 }
 
 /* ================= Strava ================= */
-// Apple Watch → Salud → Strava (lo hace la app de Strava) → Gym Log trae las carreras por la API.
+// Apple Watch → Salud → Strava (lo hace la app de Strava) → Sessions trae las carreras por la API.
 const STRAVA = 'https://www.strava.com';
 const appBase = () => location.origin + location.pathname;
 const stravaReady = () => !!(S.strava.refreshToken && S.strava.clientId && S.strava.clientSecret);
@@ -728,10 +728,10 @@ function stravaSettings() {
     <p class="note">Se importan carreras (calle, trail y cinta). Si borrás una, no se vuelve a importar.</p>`;
   return `<h3>Strava · carreras automáticas</h3>
     <div class="card">
-      <p class="note" style="margin-top:0">Tu Apple Watch ya manda las carreras a Strava. Conectando Strava, Gym Log las trae solas cada vez que la abrís. Se configura una sola vez:</p>
+      <p class="note" style="margin-top:0">Tu Apple Watch ya manda las carreras a Strava. Conectando Strava, Sessions las trae solas cada vez que la abrís. Se configura una sola vez:</p>
       <ol class="steps">
         <li>Entrá a <b>strava.com/settings/api</b> (mejor desde la compu) y creá una aplicación.</li>
-        <li>Completá: nombre <b>Gym Log</b>, categoría cualquiera, sitio web <code>${esc(appBase())}</code> y en <b>Authorization Callback Domain</b>: <code>${esc(location.hostname)}</code></li>
+        <li>Completá: nombre <b>Sessions</b>, categoría cualquiera, sitio web <code>${esc(appBase())}</code> y en <b>Authorization Callback Domain</b>: <code>${esc(location.hostname)}</code></li>
         <li>Copiá el <b>Client ID</b> y el <b>Client Secret</b> y pegalos acá.</li>
       </ol>
       <div class="field"><label for="stId">Client ID</label><input id="stId" inputmode="numeric" value="${esc(st.clientId || '')}" autocomplete="off"></div>
@@ -764,7 +764,7 @@ function handleStravaCallback() {
   if (S.strava.clientSecret) { view = 'settings'; render(); stravaExchange(code); return; }
   // Strava volvió a Safari en vez de a la app instalada (tienen datos separados en iPhone)
   sheet(`<div class="dlg"><h3 class="dlg-t">Casi listo</h3>
-    <p class="dlg-m">Strava volvió a Safari en lugar de a Gym Log. Copiá este código, abrí Gym Log desde el inicio y en Ajustes → Strava tocá “Tengo un código de Strava”.</p>
+    <p class="dlg-m">Strava volvió a Safari en lugar de a Sessions. Copiá este código, abrí Sessions desde el inicio y en Ajustes → Strava tocá “Tengo un código de Strava”.</p>
     <input readonly value="${esc(code)}" style="text-align:center;font-family:ui-monospace,monospace" onclick="this.select()">
     <button class="btn accent xl block" data-a="copyCode" data-code="${esc(code)}">Copiar código</button></div>`);
 }
@@ -1032,7 +1032,7 @@ const ACT = {
   /* datos */
   async export() {
     const copy = { ...S, strava: { ignored: S.strava.ignored || [] } };
-    const json = JSON.stringify(copy, null, 1), name = `gymlog-${toISO(Date.now())}.json`;
+    const json = JSON.stringify(copy, null, 1), name = `sessions-${toISO(Date.now())}.json`;
     const file = new File([json], name, { type: 'application/json' });
     try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; } }
     catch (e) { if (e.name === 'AbortError') return; }

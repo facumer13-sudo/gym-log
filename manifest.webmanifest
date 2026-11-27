@@ -1,10 +1,10 @@
 {
-  "name": "Gym Log",
-  "short_name": "Gym Log",
+  "name": "Sessions",
+  "short_name": "Sessions",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#000000",
+  "background_color": "#ffffff",
   "theme_color": "#000000",
   "lang": "es",
   "icons": [
