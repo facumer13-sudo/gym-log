@@ -738,7 +738,8 @@ function watchSettings() {
         <ol class="steps">
           <li>Atajos → <b>Automatización</b> → <b>+</b> → <b>Entrenamiento del Apple Watch</b>.</li>
           <li>Elegí <b>Empieza</b>, tipo <b>Correr</b> (y Correr en interiores si querés) → <b>Ejecutar inmediatamente</b> → Siguiente → <b>Nuevo atajo en blanco</b>.</li>
-          <li>Agregá <b>Fecha actual</b> y después <b>Guardar archivo</b>: desactivá “Preguntar dónde guardar”, subcarpeta <code>sessions-inicio.txt</code>, activá <b>Sobrescribir si existe</b>.</li>
+          <li>Agregá <b>Fecha actual</b>, después <b>Formatear fecha</b> con formato <b>ISO 8601</b>, y después <b>Guardar</b> la <b>Fecha formateada</b>.</li>
+          <li>En <b>Guardar</b> tocá la <b>flecha azul ›</b> para ver las opciones: desactivá “Preguntar dónde guardar”, en <b>Subruta</b> escribí <code>sessions-inicio.txt</code> y activá <b>Sobrescribir si existe</b>.</li>
         </ol>
         <p class="guide-h">Automatización 2 · al terminar de correr</p>
         <ol class="steps">
@@ -747,8 +748,8 @@ function watchSettings() {
           <li><b>Obtener fechas de</b> (el archivo).</li>
           <li><b>Buscar muestras de Salud</b> donde <b>Tipo</b> es <b>Distancia de caminata y carrera</b> y <b>Fecha de inicio</b> es <b>posterior a</b> la fecha del paso anterior. Unidad: <b>km</b>.</li>
           <li><b>Calcular estadísticas</b> → <b>Suma</b> de las muestras.</li>
-          <li><b>Formatear fecha</b> (la del paso 3) con formato <b>ISO 8601</b> → llamala “inicio”. Repetí con <b>Fecha actual</b> → “fin”.</li>
-          <li><b>Obtener contenido de URL</b>: pegá tu dirección privada, método <b>POST</b>, cuerpo <b>JSON</b> con tres campos: <code>km</code> (número: la suma), <code>start</code> (texto: inicio), <code>end</code> (texto: fin).</li>
+          <li><b>Fecha actual</b> → <b>Formatear fecha</b> con formato <b>ISO 8601</b> (es el fin).</li>
+          <li><b>Obtener contenido de URL</b>: pegá tu dirección privada; en la flecha › elegí método <b>POST</b> y cuerpo <b>JSON</b> con tres campos: <code>km</code> (número: la Suma), <code>start</code> (texto: el <b>Archivo</b> del paso 2) y <code>end</code> (texto: la Fecha formateada del paso anterior).</li>
         </ol>
         <p class="note">Los nombres pueden variar un poco según la versión de iOS. Si no encontrás algo, avisame con una captura.</p>
       </details>
