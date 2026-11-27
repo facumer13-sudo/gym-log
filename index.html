@@ -20,8 +20,15 @@
 
 <div id="restbar" hidden>
   <div class="rb-fill"></div>
-  <span class="rb-txt"></span>
-  <button data-a="restDone">Listo</button>
+  <button class="rb-main" data-a="go" data-v="train"><span class="rb-label">Descanso</span><span class="rb-time">0:00</span></button>
+  <div class="rb-btns">
+    <button data-a="restAdj" data-d="-15" aria-label="Restar 15 segundos">−15</button>
+    <button data-a="restAdj" data-d="15" aria-label="Sumar 15 segundos">+15</button>
+    <button class="rb-skip" data-a="restDone">Listo</button>
+  </div>
+</div>
+<div id="livepill" hidden>
+  <button data-a="go" data-v="train"><span><span class="dot"></span>Entrenando · <span id="pillTime">0:00</span></span><span>Volver ›</span></button>
 </div>
 
 <nav>
