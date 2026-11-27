@@ -32,6 +32,7 @@ const seed = () => ({
   exercises: SEED.map(([name, group]) => ({ id: uid(), name, group })),
   sessions: [], routines: [], runs: [], active: null,
   settings: { rest: 90 },
+  strava: { ignored: [] },
 });
 function load() {
   try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.v) return normalize(d); } catch (e) {}
@@ -41,6 +42,7 @@ function normalize(d) {
   const base = seed();
   for (const k of ['exercises', 'sessions', 'routines', 'runs']) if (!Array.isArray(d[k])) d[k] = k === 'exercises' ? base.exercises : [];
   d.settings = Object.assign({ rest: 90 }, d.settings);
+  d.strava = Object.assign({ ignored: [] }, d.strava);
   d.sessions.sort((a, b) => a.start - b.start);
   d.runs.sort((a, b) => a.date - b.date);
   return d;
@@ -452,7 +454,7 @@ function vRun() {
   const longest = S.runs.reduce((a, r) => (!a || r.km > a.km ? r : a), null);
   const weeks = [...Array(8)].map((_, k) => addWeeks(ws, k - 7));
   const vals = weeks.map((w) => sum(S.runs.filter((r) => r.date >= w && r.date < addWeeks(w, 1))));
-  let h = head('Correr') + `
+  let h = head('Correr') + stravaCard() + `
     <section class="card">
       <div class="card-head"><b>Esta semana</b><span class="small muted">${fmtNum(sum(S.runs.filter((r) => r.date >= ms)), 1)} km este mes</span></div>
       <div class="hero-num">${fmtNum(sum(S.runs.filter((r) => r.date >= ws)), 1)}<small>km</small></div>
@@ -467,7 +469,7 @@ function vRun() {
   if (!S.runs.length) return h + emptyBox(I.route, 'Todavía no hay carreras', 'Cargá distancia y tiempo; el ritmo se calcula solo.');
   return h + `<div class="list">${[...S.runs].reverse().map((r) => `<button class="lrow" data-a="runForm" data-id="${r.id}">
     <span class="dblock"><b>${new Date(r.date).getDate()}</b><small>${fmtDate(r.date, { month: 'short' })}</small></span>
-    <span class="grow"><b>${fmtNum(r.km, 2)} km</b><small>${pace(r.sec, r.km)} /km${r.notes ? ' · ' + esc(r.notes) : ''}</small></span>
+    <span class="grow"><b>${fmtNum(r.km, 2)} km</b><small>${pace(r.sec, r.km)} /km${r.source === 'strava' ? ' · Strava' : ''}${r.notes ? ' · ' + esc(r.notes) : ''}</small></span>
     <span class="end">${fmtDur(r.sec)}</span></button>`).join('')}</div>`;
 }
 
@@ -519,9 +521,7 @@ function vSettings() {
     <input type="file" id="importFile" accept="application/json,.json" hidden>
     <p class="note">Todo se guarda solo en este teléfono, sin cuentas. Exportá un backup cada tanto para no perder nada.</p>
 
-    <h3>Correr desde el iPhone</h3>
-    <p class="note">Una web no puede leer Apple Salud. Con un Atajo (app Atajos) podés abrir esta dirección con los datos del entrenamiento y se completan solos:<br>
-    <code>${esc(base)}#run?km=5.2&amp;min=28.5</code> (opcional <code>&amp;date=2026-11-27</code>)</p>
+    ${stravaSettings()}
 
     <p class="note center" style="margin-top:32px">${S.sessions.length} entrenamientos · ${S.runs.length} carreras</p>`;
 }
@@ -699,6 +699,115 @@ async function finish() {
     ${ses.routineId ? '' : `<button class="btn outline block" data-a="saveRoutine" data-id="${ses.id}">Guardar como rutina</button>`}
     <button class="btn primary xl block" data-a="closeSheet">Listo</button>`);
 }
+
+/* ================= Strava ================= */
+// Apple Watch → Salud → Strava (lo hace la app de Strava) → Gym Log trae las carreras por la API.
+const STRAVA = 'https://www.strava.com';
+const appBase = () => location.origin + location.pathname;
+const stravaReady = () => !!(S.strava.refreshToken && S.strava.clientId && S.strava.clientSecret);
+let syncing = false;
+
+function stravaCard() {
+  if (!stravaReady()) return `<button class="card strava-cta" data-a="settings"><span class="grow"><b>Conectá Strava</b><small>Tus carreras del Apple Watch se cargan solas.</small></span><span class="chev">${I.chev}</span></button>`;
+  const ls = S.strava.lastSync;
+  return `<div class="strava-bar"><span><span class="sdot"></span>Strava · ${syncing ? 'sincronizando…' : ls ? 'actualizado ' + agoTime(ls) : 'conectado'}</span>
+    <button class="link" data-a="stravaSync" ${syncing ? 'disabled' : ''}>Sincronizar</button></div>`;
+}
+function agoTime(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? 'recién' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : ago(t);
+}
+function stravaSettings() {
+  const st = S.strava;
+  if (stravaReady()) return `<h3>Strava</h3>
+    <div class="list">
+      <div class="lrow"><span class="grow"><b>Conectado${st.athlete ? ' como ' + esc(st.athlete) : ''}</b><small>${st.lastSync ? 'Última sincronización ' + agoTime(st.lastSync) : 'Todavía sin sincronizar'}</small></span></div>
+      <button class="lrow" data-a="stravaSync"><span class="grow"><b>Sincronizar ahora</b><small>También se hace sola al abrir la app</small></span><span class="chev">${I.chev}</span></button>
+      <button class="lrow" data-a="stravaDisconnect"><span class="grow"><b>Desconectar</b></span></button>
+    </div>
+    <p class="note">Se importan carreras (calle, trail y cinta). Si borrás una, no se vuelve a importar.</p>`;
+  return `<h3>Strava · carreras automáticas</h3>
+    <div class="card">
+      <p class="note" style="margin-top:0">Tu Apple Watch ya manda las carreras a Strava. Conectando Strava, Gym Log las trae solas cada vez que la abrís. Se configura una sola vez:</p>
+      <ol class="steps">
+        <li>Entrá a <b>strava.com/settings/api</b> (mejor desde la compu) y creá una aplicación.</li>
+        <li>Completá: nombre <b>Gym Log</b>, categoría cualquiera, sitio web <code>${esc(appBase())}</code> y en <b>Authorization Callback Domain</b>: <code>${esc(location.hostname)}</code></li>
+        <li>Copiá el <b>Client ID</b> y el <b>Client Secret</b> y pegalos acá.</li>
+      </ol>
+      <div class="field"><label for="stId">Client ID</label><input id="stId" inputmode="numeric" value="${esc(st.clientId || '')}" autocomplete="off"></div>
+      <div class="field"><label for="stSecret">Client Secret</label><input id="stSecret" value="${esc(st.clientSecret || '')}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <button class="btn accent xl block" data-a="stravaConnect">Conectar con Strava</button>
+      ${st.clientId ? '<button class="btn ghost block" data-a="stravaPaste">Tengo un código de Strava</button>' : ''}
+      <p class="note">Las claves quedan solo en este teléfono y no se incluyen en los backups.</p>
+    </div>`;
+}
+
+async function stravaExchange(code) {
+  const st = S.strava;
+  try {
+    const r = await fetch(STRAVA + '/oauth/token', { method: 'POST', body: new URLSearchParams({ client_id: st.clientId, client_secret: st.clientSecret, code, grant_type: 'authorization_code' }) });
+    if (!r.ok) throw new Error('token ' + r.status);
+    const j = await r.json();
+    Object.assign(st, { accessToken: j.access_token, refreshToken: j.refresh_token, expiresAt: j.expires_at, athlete: j.athlete ? [j.athlete.firstname, j.athlete.lastname].filter(Boolean).join(' ') : '' });
+    delete st.state; save(); toast('Strava conectado'); render();
+    await stravaSync(true);
+  } catch (e) { toast('No se pudo conectar. Revisá Client ID y Secret.'); }
+}
+
+function handleStravaCallback() {
+  const p = new URLSearchParams(location.search);
+  if (!p.has('code') && !p.has('error')) return;
+  history.replaceState(null, '', appBase());
+  if (p.get('error')) { toast('Conexión con Strava cancelada'); return; }
+  const code = p.get('code');
+  if (!/activity:read/.test(p.get('scope') || '')) { toast('Hace falta permitir el acceso a tus actividades'); return; }
+  if (S.strava.clientSecret) { view = 'settings'; render(); stravaExchange(code); return; }
+  // Strava volvió a Safari en vez de a la app instalada (tienen datos separados en iPhone)
+  sheet(`<div class="dlg"><h3 class="dlg-t">Casi listo</h3>
+    <p class="dlg-m">Strava volvió a Safari en lugar de a Gym Log. Copiá este código, abrí Gym Log desde el inicio y en Ajustes → Strava tocá “Tengo un código de Strava”.</p>
+    <input readonly value="${esc(code)}" style="text-align:center;font-family:ui-monospace,monospace" onclick="this.select()">
+    <button class="btn accent xl block" data-a="copyCode" data-code="${esc(code)}">Copiar código</button></div>`);
+}
+
+async function stravaToken() {
+  const st = S.strava;
+  if (st.accessToken && st.expiresAt * 1000 > Date.now() + 60e3) return st.accessToken;
+  const r = await fetch(STRAVA + '/oauth/token', { method: 'POST', body: new URLSearchParams({ client_id: st.clientId, client_secret: st.clientSecret, grant_type: 'refresh_token', refresh_token: st.refreshToken }) });
+  if (!r.ok) throw new Error('refresh ' + r.status);
+  const j = await r.json();
+  Object.assign(st, { accessToken: j.access_token, refreshToken: j.refresh_token, expiresAt: j.expires_at }); save();
+  return st.accessToken;
+}
+const stravaLocal = (s) => { const [d, t = '00:00:00'] = s.replace('Z', '').split('T'); const [y, m, dd] = d.split('-').map(Number); const [h, mi] = t.split(':').map(Number); return new Date(y, m - 1, dd, h, mi).getTime(); };
+
+async function stravaSync(manual = false) {
+  if (!stravaReady() || syncing || !navigator.onLine) { if (manual && !navigator.onLine) toast('Sin conexión'); return; }
+  syncing = true; if (view === 'run') render();
+  let added = 0;
+  try {
+    const tok = await stravaToken();
+    const from = S.strava.lastSync ? S.strava.lastSync - 7 * DAY : Date.now() - 90 * DAY;
+    const known = new Set([...S.runs.map((r) => r.sid).filter(Boolean), ...(S.strava.ignored || [])]);
+    for (let page = 1; page <= 5; page++) {
+      const r = await fetch(`${STRAVA}/api/v3/athlete/activities?after=${Math.floor(from / 1000)}&per_page=100&page=${page}`, { headers: { Authorization: 'Bearer ' + tok } });
+      if (!r.ok) throw new Error('activities ' + r.status);
+      const list = await r.json();
+      for (const a of list) {
+        if (!/Run/.test(a.sport_type || a.type || '') || known.has(a.id) || !(a.distance > 0)) continue;
+        S.runs.push({ id: uid(), sid: a.id, source: 'strava', km: Math.round(a.distance) / 1000, sec: a.moving_time || a.elapsed_time, date: stravaLocal(a.start_date_local), notes: a.name || '' });
+        known.add(a.id); added++;
+      }
+      if (list.length < 100) break;
+    }
+    S.strava.lastSync = Date.now();
+    S.runs.sort((a, b) => a.date - b.date); save();
+    if (added) toast(`${added} ${added === 1 ? 'carrera nueva' : 'carreras nuevas'} de Strava`);
+    else if (manual) toast('No hay carreras nuevas');
+  } catch (e) {
+    if (manual) toast(/refresh 4/.test(e.message) ? 'Strava pidió reconectar' : 'No se pudo sincronizar con Strava');
+  } finally { syncing = false; if (view === 'run' || view === 'settings' || added) render(); }
+}
+function autoSync() { if (stravaReady() && (!S.strava.lastSync || Date.now() - S.strava.lastSync > 10 * 60e3)) stravaSync(false); }
 
 /* ================= Acciones ================= */
 const ACT = {
@@ -893,12 +1002,37 @@ const ACT = {
   async delRun(el) {
     const id = el.dataset.id;
     if (!(await ask('¿Eliminar carrera?', 'No se puede deshacer.', 'Eliminar'))) return;
+    const run = S.runs.find((r) => r.id === id);
+    if (run && run.sid) S.strava.ignored = [...(S.strava.ignored || []), run.sid];
     S.runs = S.runs.filter((r) => r.id !== id); save(); render();
+  },
+
+  /* strava */
+  async stravaConnect() {
+    const id = $('#stId').value.trim(), secret = $('#stSecret').value.trim();
+    if (!/^\d+$/.test(id)) { toast('El Client ID son solo números'); return; }
+    if (secret.length < 20) { toast('Revisá el Client Secret'); return; }
+    Object.assign(S.strava, { clientId: id, clientSecret: secret, state: uid() }); save();
+    const q = new URLSearchParams({ client_id: id, redirect_uri: appBase(), response_type: 'code', approval_prompt: 'auto', scope: 'activity:read_all', state: S.strava.state });
+    location.href = 'https://www.strava.com/oauth/authorize?' + q;
+  },
+  stravaSync() { stravaSync(true); },
+  async stravaPaste() {
+    const code = await askText('Pegá el código de Strava', '', 'Conectar', 'Código');
+    if (code) stravaExchange(code.trim());
+  },
+  async stravaDisconnect() {
+    if (!(await ask('¿Desconectar Strava?', 'Las carreras ya importadas se quedan. Las credenciales se borran de este teléfono.', 'Desconectar'))) return;
+    S.strava = { ignored: S.strava.ignored || [] }; save(); render(); toast('Strava desconectado');
+  },
+  async copyCode(el) {
+    try { await navigator.clipboard.writeText(el.dataset.code); toast('Código copiado'); } catch (e) { toast('Mantené apretado el código para copiarlo'); }
   },
 
   /* datos */
   async export() {
-    const json = JSON.stringify(S, null, 1), name = `gymlog-${toISO(Date.now())}.json`;
+    const copy = { ...S, strava: { ignored: S.strava.ignored || [] } };
+    const json = JSON.stringify(copy, null, 1), name = `gymlog-${toISO(Date.now())}.json`;
     const file = new File([json], name, { type: 'application/json' });
     try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; } }
     catch (e) { if (e.name === 'AbortError') return; }
@@ -934,7 +1068,7 @@ document.addEventListener('change', async (e) => {
       const d = JSON.parse(await file.text());
       if (!d || !d.v || !Array.isArray(d.sessions)) throw new Error();
       if (!(await ask('¿Importar backup?', `Tiene ${d.sessions.length} entrenamientos y ${(d.runs || []).length} carreras. Reemplaza los datos actuales.`, 'Importar'))) return;
-      S = normalize(d); save(); render(); toast('Backup importado');
+      const keep = S.strava; S = normalize(d); S.strava = { ...keep, ignored: [...new Set([...(keep.ignored || []), ...(d.strava?.ignored || [])])] }; save(); render(); toast('Backup importado');
     } catch (err) { toast('Archivo inválido'); }
   }
 });
@@ -961,6 +1095,9 @@ setInterval(() => {
 
 render();
 handleHash();
+handleStravaCallback();
+autoSync();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoSync(); });
 window.addEventListener('hashchange', handleHash);
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navi
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
