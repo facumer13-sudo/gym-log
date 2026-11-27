@@ -15,6 +15,18 @@ const SEED = [
   ['Plancha', 'Core'], ['Abdominales', 'Core'], ['Rueda abdominal', 'Core'],
 ];
 
+// Ilustraciones (img/<slug>.jpg): posición inicial y final, músculo trabajado en rojo
+const IMGS = {
+  'aperturas': 'aperturas', 'press inclinado mancuernas': 'press-inclinado-mancuernas', 'press banca': 'press-banca', 'fondos': 'fondos',
+  'dominadas': 'dominadas', 'jalon al pecho': 'jalon-al-pecho', 'remo con barra': 'remo-con-barra', 'remo con mancuerna': 'remo-con-mancuerna',
+  'remo en polea': 'remo-en-polea', 'peso muerto': 'peso-muerto', 'sentadilla': 'sentadilla', 'prensa': 'prensa',
+  'peso muerto rumano': 'peso-muerto-rumano', 'hip thrust': 'hip-thrust', 'zancadas': 'zancadas', 'extension de cuadriceps': 'extension-de-cuadriceps',
+  'curl femoral': 'curl-femoral', 'gemelos': 'gemelos', 'press militar': 'press-militar', 'elevaciones laterales': 'elevaciones-laterales',
+  'face pull': 'face-pull', 'curl biceps': 'curl-biceps', 'curl martillo': 'curl-martillo', 'extension triceps polea': 'extension-triceps-polea',
+  'press frances': 'press-frances', 'plancha': 'plancha', 'abdominales': 'abdominales', 'rueda abdominal': 'rueda-abdominal',
+};
+const imgFor = (ex) => { const s = IMGS[String(ex.name).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim()]; return s ? `img/${s}.jpg` : null; };
+
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const seed = () => ({
   v: 1,
@@ -184,10 +196,11 @@ function vTrain() {
 }
 
 function exCard(it, i) {
-  const ex = exById(it.exId), last = lastFor(it.exId);
+  const ex = exById(it.exId), last = lastFor(it.exId), img = imgFor(ex);
   const lastTxt = last ? `Última vez · ${fmtDate(last.date)}: ${last.sets.map(setTxt).join('  ')}` : 'Primera vez con este ejercicio';
   return `<section class="card ex">
-    <div class="exhead"><div><b>${esc(ex.name)}</b><small class="muted">${lastTxt}</small></div>
+    <div class="exhead">${img ? `<button class="thumb" data-a="showImg" data-id="${ex.id}" aria-label="Ver técnica"><img src="${img}" alt="" loading="lazy"></button>` : ''}
+      <div class="exname"><b>${esc(ex.name)}</b><small class="muted">${lastTxt}</small></div>
       <button class="icon" data-a="rmEx" data-i="${i}" aria-label="Quitar ejercicio">×</button></div>
     <div class="setgrid">
       <span class="h" style="text-align:center">#</span><span class="h" style="text-align:center">kg</span><span class="h" style="text-align:center">reps</span><span></span>
@@ -575,6 +588,13 @@ const ACT = {
     save(); render();
   },
   restDone() { closeRest(); save(); render(); },
+  showImg(el) {
+    const ex = exById(el.dataset.id), img = imgFor(ex); if (!img) return;
+    sheet(`<div class="sheet-head"><h2>${esc(ex.name)}</h2><button class="icon" data-a="closeSheet">×</button></div>
+      <div class="ximg"><img src="${img}" alt="Técnica de ${esc(ex.name)}"></div>
+      <div class="ximg-cap"><span>Inicio</span><span>Final</span></div>
+      <p class="note"><span class="reddot"></span>En rojo, el músculo que deberías sentir trabajar.</p>`);
+  },
   finish,
   discard() { if (confirm('¿Descartar esta sesión? No se va a guardar.')) { S.active = null; save(); render(); } },
   session(el) { sessionDetail(el.dataset.id); },
