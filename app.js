@@ -827,6 +827,23 @@ function mergeImport(d) {
   toast(ns || nr ? `Agregados ${ns} entrenamientos y ${nr} rutinas` : 'Ya estaban cargados');
 }
 
+/* Datos incluidos con la app que se agregan solos una única vez (data/*.json) */
+const AUTO_IMPORTS = ['previos'];
+async function autoImports() {
+  S.imported = S.imported || [];
+  for (const name of AUTO_IMPORTS) {
+    if (S.imported.includes(name)) continue;
+    try {
+      const r = await fetch(`data/${name}.json`, { cache: 'no-store' });
+      if (!r.ok) continue;
+      const d = await r.json();
+      S.imported.push(name);
+      mergeImport(d);
+      toast('Se agregaron tus entrenamientos anteriores');
+    } catch (e) { /* sin conexión: se intenta la próxima vez */ }
+  }
+}
+
 /* ================= Acciones ================= */
 const ACT = {
   go(el) { view = el.dataset.v; closeSheet(); render(); window.scrollTo(0, 0); },
@@ -1106,6 +1123,7 @@ setInterval(() => {
 render();
 handleHash();
 watchSync(false);
+autoImports();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') watchSync(false); });
 window.addEventListener('hashchange', handleHash);
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

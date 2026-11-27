@@ -1,0 +1,394 @@
+{
+ "kind": "sessions-merge",
+ "v": 1,
+ "exercises": [
+  {
+   "name": "Jalón agarre triangular",
+   "group": "Espalda"
+  },
+  {
+   "name": "Pullover",
+   "group": "Espalda"
+  },
+  {
+   "name": "Curl bíceps + martillo",
+   "group": "Brazos"
+  },
+  {
+   "name": "Curl en banco Scott (por lado)",
+   "group": "Brazos"
+  },
+  {
+   "name": "Press inclinado con barra",
+   "group": "Pecho"
+  },
+  {
+   "name": "Aperturas en polea",
+   "group": "Pecho"
+  },
+  {
+   "name": "Press banca con mancuernas",
+   "group": "Pecho"
+  },
+  {
+   "name": "Tríceps polea a un brazo",
+   "group": "Brazos"
+  },
+  {
+   "name": "Elevaciones laterales en polea",
+   "group": "Hombros"
+  }
+ ],
+ "routines": [
+  {
+   "name": "Espalda + Bíceps",
+   "exercises": [
+    "Jalón agarre triangular",
+    "Pullover",
+    "Remo con mancuerna",
+    "Curl bíceps + martillo",
+    "Curl en banco Scott (por lado)"
+   ]
+  },
+  {
+   "name": "Pecho + Tríceps + Hombros",
+   "exercises": [
+    "Press inclinado con barra",
+    "Aperturas en polea",
+    "Press banca con mancuernas",
+    "Extensión tríceps polea",
+    "Tríceps polea a un brazo",
+    "Elevaciones laterales en polea"
+   ]
+  },
+  {
+   "name": "Pecho + Tríceps",
+   "exercises": [
+    "Press banca",
+    "Aperturas en polea",
+    "Press inclinado mancuernas",
+    "Press francés",
+    "Tríceps polea a un brazo"
+   ]
+  }
+ ],
+ "sessions": [
+  {
+   "mid": "prev-espalda-biceps",
+   "name": "Espalda + Bíceps",
+   "routine": "Espalda + Bíceps",
+   "items": [
+    {
+     "ex": "Jalón agarre triangular",
+     "sets": [
+      {
+       "w": 55,
+       "r": 10
+      },
+      {
+       "w": 60,
+       "r": 9
+      },
+      {
+       "w": 65,
+       "r": 8
+      }
+     ]
+    },
+    {
+     "ex": "Pullover",
+     "sets": [
+      {
+       "w": 40,
+       "r": 12
+      },
+      {
+       "w": 45,
+       "r": 10
+      },
+      {
+       "w": 45,
+       "r": 10
+      },
+      {
+       "w": 50,
+       "r": 8
+      }
+     ]
+    },
+    {
+     "ex": "Remo con mancuerna",
+     "sets": [
+      {
+       "w": 20,
+       "r": 10
+      },
+      {
+       "w": 25,
+       "r": 8
+      },
+      {
+       "w": 30,
+       "r": 6
+      }
+     ]
+    },
+    {
+     "ex": "Curl bíceps + martillo",
+     "sets": [
+      {
+       "w": 12.5,
+       "r": 10
+      },
+      {
+       "w": 12.5,
+       "r": 8
+      },
+      {
+       "w": 12.5,
+       "r": 8
+      }
+     ]
+    },
+    {
+     "ex": "Curl en banco Scott (por lado)",
+     "sets": [
+      {
+       "w": 7.5,
+       "r": 10
+      },
+      {
+       "w": 10,
+       "r": 8
+      },
+      {
+       "w": 10,
+       "r": 8
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "mid": "prev-pecho-triceps-hombros",
+   "name": "Pecho + Tríceps + Hombros",
+   "routine": "Pecho + Tríceps + Hombros",
+   "items": [
+    {
+     "ex": "Press inclinado con barra",
+     "sets": [
+      {
+       "w": 50,
+       "r": 8
+      },
+      {
+       "w": 50,
+       "r": 8
+      },
+      {
+       "w": 60,
+       "r": 6
+      },
+      {
+       "w": 60,
+       "r": 6
+      }
+     ]
+    },
+    {
+     "ex": "Aperturas en polea",
+     "sets": [
+      {
+       "w": 20,
+       "r": 10
+      },
+      {
+       "w": 20,
+       "r": 8
+      },
+      {
+       "w": 25,
+       "r": 6
+      },
+      {
+       "w": 25,
+       "r": 6
+      }
+     ]
+    },
+    {
+     "ex": "Press banca con mancuernas",
+     "sets": [
+      {
+       "w": 20,
+       "r": 10
+      },
+      {
+       "w": 20,
+       "r": 10
+      },
+      {
+       "w": 20,
+       "r": 8
+      }
+     ]
+    },
+    {
+     "ex": "Extensión tríceps polea",
+     "sets": [
+      {
+       "w": 45,
+       "r": 15
+      },
+      {
+       "w": 50,
+       "r": 10
+      },
+      {
+       "w": 55,
+       "r": 8
+      }
+     ]
+    },
+    {
+     "ex": "Tríceps polea a un brazo",
+     "sets": [
+      {
+       "w": 15,
+       "r": 8
+      },
+      {
+       "w": 20,
+       "r": 7
+      },
+      {
+       "w": 20,
+       "r": 6
+      }
+     ]
+    },
+    {
+     "ex": "Elevaciones laterales en polea",
+     "sets": [
+      {
+       "w": 20,
+       "r": 10
+      },
+      {
+       "w": 20,
+       "r": 8
+      },
+      {
+       "w": 20,
+       "r": 8
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "mid": "prev-pecho-triceps",
+   "name": "Pecho + Tríceps",
+   "routine": "Pecho + Tríceps",
+   "items": [
+    {
+     "ex": "Press banca",
+     "sets": [
+      {
+       "w": 60,
+       "r": 10
+      },
+      {
+       "w": 60,
+       "r": 8
+      },
+      {
+       "w": 70,
+       "r": 5
+      }
+     ]
+    },
+    {
+     "ex": "Aperturas en polea",
+     "sets": [
+      {
+       "w": 20,
+       "r": 10
+      },
+      {
+       "w": 20,
+       "r": 10
+      },
+      {
+       "w": 25,
+       "r": 9
+      },
+      {
+       "w": 25,
+       "r": 8
+      }
+     ]
+    },
+    {
+     "ex": "Press inclinado mancuernas",
+     "sets": [
+      {
+       "w": 22.5,
+       "r": 8
+      },
+      {
+       "w": 22.5,
+       "r": 8
+      },
+      {
+       "w": 22.5,
+       "r": 8
+      },
+      {
+       "w": 25,
+       "r": 6
+      }
+     ]
+    },
+    {
+     "ex": "Press francés",
+     "sets": [
+      {
+       "w": 7.5,
+       "r": 8
+      },
+      {
+       "w": 7.5,
+       "r": 8
+      },
+      {
+       "w": 7.5,
+       "r": 8
+      },
+      {
+       "w": 10,
+       "r": 6
+      }
+     ]
+    },
+    {
+     "ex": "Tríceps polea a un brazo",
+     "sets": [
+      {
+       "w": 15,
+       "r": 10
+      },
+      {
+       "w": 20,
+       "r": 8
+      },
+      {
+       "w": 20,
+       "r": 8
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
