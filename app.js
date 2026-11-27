@@ -24,6 +24,10 @@ const IMGS = {
   'curl femoral': 'curl-femoral', 'gemelos': 'gemelos', 'press militar': 'press-militar', 'elevaciones laterales': 'elevaciones-laterales',
   'face pull': 'face-pull', 'curl biceps': 'curl-biceps', 'curl martillo': 'curl-martillo', 'extension triceps polea': 'extension-triceps-polea',
   'press frances': 'press-frances', 'plancha': 'plancha', 'abdominales': 'abdominales', 'rueda abdominal': 'rueda-abdominal',
+  // variantes que comparten ilustración
+  'jalon agarre triangular': 'jalon-al-pecho', 'curl biceps + martillo': 'curl-martillo', 'curl en banco scott (por lado)': 'curl-biceps',
+  'press inclinado con barra': 'press-inclinado-mancuernas', 'aperturas en polea': 'aperturas', 'press banca con mancuernas': 'press-banca',
+  'triceps polea a un brazo': 'extension-triceps-polea', 'elevaciones laterales en polea': 'elevaciones-laterales',
 };
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -135,7 +139,7 @@ function beep() {
 function lastFor(exId) {
   for (let k = S.sessions.length - 1; k >= 0; k--) {
     const s = S.sessions[k], it = s.items.find((x) => x.exId === exId);
-    if (it) return { date: s.start, sets: it.sets };
+    if (it) return { date: s.start, sets: it.sets, undated: !!s.undated };
   }
   return null;
 }
@@ -144,7 +148,7 @@ function historyFor(exId) {
     const it = s.items.find((x) => x.exId === exId);
     if (!it) return [];
     return [{
-      t: s.start, sets: it.sets,
+      t: s.start, sets: it.sets, undated: !!s.undated,
       e1rm: Math.max(...it.sets.map((x) => e1rm(x.w, x.r))),
       w: Math.max(...it.sets.map((x) => x.w)),
       vol: it.sets.reduce((a, x) => a + x.w * x.r, 0),
@@ -158,7 +162,7 @@ function bestFor(exId) {
 }
 function streak() {
   const weeks = new Set();
-  S.sessions.forEach((s) => weeks.add(weekStart(s.start)));
+  S.sessions.filter((s) => !s.undated).forEach((s) => weeks.add(weekStart(s.start)));
   S.runs.forEach((r) => weeks.add(weekStart(r.date)));
   let w = weekStart(Date.now());
   if (!weeks.has(w)) w = weekStart(addWeeks(w, -1));
@@ -168,7 +172,8 @@ function streak() {
 }
 const sessionVolume = (s) => s.items.reduce((a, it) => a + it.sets.reduce((b, x) => b + x.w * x.r, 0), 0);
 const sessionSets = (s) => s.items.reduce((a, it) => a + it.sets.length, 0);
-const routineLast = (r) => { for (let k = S.sessions.length - 1; k >= 0; k--) if (S.sessions[k].routineId === r.id) return S.sessions[k].start; return null; };
+const routineLast = (r) => { const ss = S.sessions.filter((s) => s.routineId === r.id); const d = ss.filter((s) => !s.undated); return d.length ? d[d.length - 1].start : ss.length ? -1 : null; };
+const whenTxt = (t, undated) => (undated ? 'sin fecha' : fmtDate(t));
 
 /* ================= Render ================= */
 function render() {
@@ -223,7 +228,7 @@ function routineCard(r) {
   const exs = r.exIds.map(exById), last = routineLast(r);
   return `<button class="rcard" data-a="startRoutine" data-id="${r.id}">
     <span class="rthumbs">${[0, 1, 2, 3].map((k) => { const e = exs[k], im = e && imgFor(e); return im ? `<img src="${im}" alt="" loading="lazy">` : '<span></span>'; }).join('')}</span>
-    <span class="rinfo"><b>${esc(r.name)}</b><small>${plural(exs.length, 'ejercicio', 'ejercicios')} · ${last ? ago(last) : 'sin estrenar'}</small>
+    <span class="rinfo"><b>${esc(r.name)}</b><small>${plural(exs.length, 'ejercicio', 'ejercicios')} · ${last === -1 ? 'registro sin fecha' : last ? ago(last) : 'sin estrenar'}</small>
       <small>${exs.map((e) => esc(e.name)).join(' · ')}</small></span>
     <span class="chev">${I.chev}</span></button>`;
 }
@@ -250,7 +255,7 @@ function exCard(it, i) {
   return `<section class="card ex ${complete ? 'complete' : ''}">
     <div class="exhead">
       ${img ? `<button class="thumb" data-a="showImg" data-id="${ex.id}" aria-label="Ver técnica"><img src="${img}" alt="" loading="lazy"></button>` : thumbHTML(ex)}
-      <div class="exname"><b>${esc(ex.name)}</b><small>${complete ? 'Completo ✓' : last ? `Última vez ${ago(last.date)}` : 'Primera vez'}</small></div>
+      <div class="exname"><b>${esc(ex.name)}</b><small>${complete ? 'Completo ✓' : last ? (last.undated ? 'Última vez: registro sin fecha' : `Última vez ${ago(last.date)}`) : 'Primera vez'}</small></div>
       <button class="icon sm" data-a="exMenu" data-i="${i}" aria-label="Opciones">${I.dots}</button>
     </div>
     <div class="srow head"><span>#</span><span>Anterior</span><span>kg</span><span>Reps</span><span></span></div>
@@ -287,9 +292,9 @@ function floating() {
 function sessionRow(s) {
   const dur = ((s.end || s.start) - s.start) / 1000;
   return `<button class="lrow" data-a="session" data-id="${s.id}">
-    <span class="dblock"><b>${new Date(s.start).getDate()}</b><small>${fmtDate(s.start, { weekday: 'short' })}</small></span>
+    <span class="dblock">${s.undated ? '<b>–</b><small>s/f</small>' : `<b>${new Date(s.start).getDate()}</b><small>${fmtDate(s.start, { weekday: 'short' })}</small>`}</span>
     <span class="grow"><b>${esc(s.name || 'Entrenamiento libre')}</b><small>${s.items.map((it) => esc(exById(it.exId).name)).join(' · ')}</small></span>
-    <span class="end"><small>${fmtDur(dur)}</small><br><small>${sessionSets(s)} series</small></span></button>`;
+    <span class="end">${s.undated ? '' : `<small>${fmtDur(dur)}</small><br>`}<small>${sessionSets(s)} series</small></span></button>`;
 }
 function vHistory() {
   if (!S.sessions.length) return head('Historial') + emptyBox(I.dumbbell, 'Todavía no hay entrenamientos', 'Cuando termines el primero, aparece acá.');
@@ -300,7 +305,7 @@ function vHistory() {
       <div><b>${fmtNum(thisMonth.reduce((a, s) => a + ((s.end || s.start) - s.start), 0) / 3600e3, 1)} h</b><span>entrenadas este mes</span></div></div>`;
   let cur = '';
   [...S.sessions].reverse().forEach((s) => {
-    const m = fmtDate(s.start, { month: 'long', year: 'numeric' });
+    const m = s.undated ? 'Sin fecha' : fmtDate(s.start, { month: 'long', year: 'numeric' });
     if (m !== cur) { if (cur) h += '</div>'; h += `<h3 style="margin-top:24px">${m}</h3><div class="list">`; cur = m; }
     h += sessionRow(s);
   });
@@ -309,8 +314,8 @@ function vHistory() {
 function sessionDetail(id) {
   const s = S.sessions.find((x) => x.id === id); if (!s) return;
   const dur = ((s.end || s.start) - s.start) / 1000;
-  sheet(`<div class="sheet-head"><div><p class="eyebrow">${fmtLong(s.start)}</p><h2>${esc(s.name || 'Entrenamiento libre')}</h2></div><button class="icon" data-a="closeSheet" aria-label="Cerrar">${I.x}</button></div>
-    <div class="kpis"><div><b>${fmtDur(dur)}</b><span>duración</span></div><div><b>${sessionSets(s)}</b><span>series</span></div><div><b>${fmtNum(sessionVolume(s), 0)}</b><span>kg de volumen</span></div></div>
+  sheet(`<div class="sheet-head"><div><p class="eyebrow">${s.undated ? 'Registro sin fecha' : fmtLong(s.start)}</p><h2>${esc(s.name || 'Entrenamiento libre')}</h2></div><button class="icon" data-a="closeSheet" aria-label="Cerrar">${I.x}</button></div>
+    <div class="kpis"><div><b>${s.undated ? '–' : fmtDur(dur)}</b><span>duración</span></div><div><b>${sessionSets(s)}</b><span>series</span></div><div><b>${fmtNum(sessionVolume(s), 0)}</b><span>kg de volumen</span></div></div>
     ${s.items.map((it) => { const ex = exById(it.exId); return `<div class="card"><div class="exhead">${thumbHTML(ex)}<div class="exname"><b>${esc(ex.name)}</b><small>${ex.group}</small></div></div>
       ${it.sets.map((x, k) => `<div class="detail-set"><span>${k + 1}. ${x.w ? fmtNum(x.w, 2) + ' kg × ' : ''}${x.r} reps</span><span class="muted">${x.rest ? 'desc. ' + fmtDur(x.rest) : ''}</span></div>`).join('')}</div>`; }).join('')}
     <div class="actions">
@@ -348,7 +353,8 @@ function vProgress() {
 
   const hist = historyFor(ui.progEx), lastP = hist[hist.length - 1], M = ui.metric;
   const metrics = { e1rm: ['1RM est.', 'kg'], w: ['Peso máx.', 'kg'], vol: ['Volumen', 'kg'], reps: ['Reps', ''] };
-  const ref = [...hist].reverse().find((p) => p.t <= lastP.t - 28 * DAY) || hist[0];
+  const dated = hist.filter((p) => !p.undated);
+  const ref = lastP.undated ? null : [...dated].reverse().find((p) => p.t <= lastP.t - 28 * DAY) || dated[0];
   const delta = ref && ref !== lastP && ref[M] > 0 ? ((lastP[M] - ref[M]) / ref[M]) * 100 : null;
   const bestW = hist.reduce((a, p) => (p.w > a.w ? p : a), hist[0]);
   const bestSet = bestW.sets.filter((x) => x.w === bestW.w).sort((a, b) => b.r - a.r)[0];
@@ -359,19 +365,19 @@ function vProgress() {
     <div class="exhead">${imgFor(ex) ? `<button class="thumb" data-a="showImg" data-id="${ex.id}">${`<img src="${imgFor(ex)}" alt="">`}</button>` : thumbHTML(ex)}
       <div class="select-wrap" style="flex:1"><select data-a="pickProg" aria-label="Ejercicio">${exIds.map((id) => `<option value="${id}" ${id === ui.progEx ? 'selected' : ''}>${esc(exById(id).name)}</option>`).join('')}</select></div></div>
     <div class="seg">${Object.entries(metrics).map(([k, [l]]) => `<button class="${k === M ? 'on' : ''}" data-a="metric" data-m="${k}">${l}</button>`).join('')}</div>
-    ${lineChart(hist.map((p) => ({ t: p.t, y: p[M] })), metrics[M][1])}
+    ${lineChart(dated.map((p) => ({ t: p.t, y: p[M] })), metrics[M][1])}${dated.length < hist.length ? '<p class="note center">Los registros sin fecha no se grafican, pero cuentan para los récords.</p>' : ''}
     <div class="kpis">
       <div><b>${fmtNum(lastP[M], 1)}</b><span>última vez</span></div>
-      <div><b>${delta === null ? '–' : (delta >= 0 ? '+' : '') + fmtNum(delta, 1) + '%'}</b><span>vs ${fmtDate(ref.t)}</span></div>
+      <div><b>${delta === null ? '–' : (delta >= 0 ? '+' : '') + fmtNum(delta, 1) + '%'}</b><span>${ref ? 'vs ' + fmtDate(ref.t) : 'cambio'}</span></div>
       <div><b>${fmtNum(Math.max(...hist.map((p) => p[M])), 1)}</b><span>mejor marca</span></div>
     </div>
     <h3>Récords</h3>
-    <div class="rec"><span>Serie más pesada</span><b>${bestSet ? setTxt(bestSet) : '–'} <small class="muted">${fmtDate(bestW.t)}</small></b></div>
+    <div class="rec"><span>Serie más pesada</span><b>${bestSet ? setTxt(bestSet) : '–'} <small class="muted">${whenTxt(bestW.t, bestW.undated)}</small></b></div>
     <div class="rec"><span>1RM estimado</span><b>${fmtNum(Math.max(...hist.map((p) => p.e1rm)), 1)} kg</b></div>
     <div class="rec"><span>Más reps en una serie</span><b>${maxReps}</b></div>
     <div class="rec"><span>Veces entrenado</span><b>${hist.length}</b></div>
     <h3>Últimas veces</h3>
-    ${[...hist].reverse().slice(0, 5).map((p) => `<div class="detail-set"><span class="muted">${fmtDate(p.t)}</span><span>${p.sets.map(setTxt).join(' · ')}</span></div>`).join('')}
+    ${[...hist].reverse().slice(0, 5).map((p) => `<div class="detail-set"><span class="muted">${whenTxt(p.t, p.undated)}</span><span>${p.sets.map(setTxt).join(' · ')}</span></div>`).join('')}
     <p class="note">1RM estimado: el peso que podrías levantar una vez, calculado a partir de peso × reps (fórmula de Epley). Sirve para comparar aunque cambies las repeticiones.</p>
   </section>`;
   return h;
@@ -517,7 +523,7 @@ function vSettings() {
     <h3>Tus datos</h3>
     <div class="list">
       <button class="lrow" data-a="export"><span class="grow"><b>Exportar backup</b><small>Guardalo en Archivos / iCloud Drive</small></span><span class="chev">${I.chev}</span></button>
-      <button class="lrow" data-a="import"><span class="grow"><b>Importar backup</b><small>Reemplaza los datos actuales</small></span><span class="chev">${I.chev}</span></button>
+      <button class="lrow" data-a="import"><span class="grow"><b>Importar archivo</b><small>Backup (reemplaza) o entrenamientos (agrega)</small></span><span class="chev">${I.chev}</span></button>
     </div>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
     <p class="note">Todo se guarda solo en este teléfono, sin cuentas. Exportá un backup cada tanto para no perder nada.</p>
@@ -790,6 +796,37 @@ async function watchSync(manual = false) {
   } finally { syncing = false; if (view === 'run' || view === 'settings' || added) render(); }
 }
 
+/* Agrega entrenamientos/rutinas de un archivo sin reemplazar nada (ejercicios por nombre) */
+function mergeImport(d) {
+  const byName = new Map(S.exercises.map((e) => [norm(e.name), e]));
+  const exId = (name, group) => {
+    let e = byName.get(norm(name));
+    if (!e) { e = { id: uid(), name, group: GROUPS.includes(group) ? group : 'Otro' }; S.exercises.push(e); byName.set(norm(name), e); }
+    return e.id;
+  };
+  (d.exercises || []).forEach((x) => exId(x.name, x.group));
+  const rByName = new Map(S.routines.map((r) => [norm(r.name), r]));
+  let nr = 0, ns = 0;
+  (d.routines || []).forEach((r) => {
+    if (rByName.has(norm(r.name))) return;
+    const nrr = { id: uid(), name: r.name, exIds: r.exercises.map((n) => exId(n)) };
+    S.routines.push(nrr); rByName.set(norm(r.name), nrr); nr++;
+  });
+  const have = new Set(S.sessions.map((x) => x.mid).filter(Boolean));
+  (d.sessions || []).forEach((x, k) => {
+    if (x.mid && have.has(x.mid)) return;
+    const start = x.date ? Date.parse(x.date) : Date.UTC(2000, 0, 1) + k * DAY;
+    const rt = x.routine && rByName.get(norm(x.routine));
+    S.sessions.push({
+      id: uid(), mid: x.mid, start, end: start, name: x.name || '', routineId: rt ? rt.id : null, undated: !x.date,
+      items: x.items.map((it) => ({ exId: exId(it.ex, it.group), sets: it.sets.map((z) => ({ w: num(z.w), r: Math.round(num(z.r)), rest: 0 })) })),
+    });
+    ns++;
+  });
+  S.sessions.sort((a, b) => a.start - b.start); save(); render();
+  toast(ns || nr ? `Agregados ${ns} entrenamientos y ${nr} rutinas` : 'Ya estaban cargados');
+}
+
 /* ================= Acciones ================= */
 const ACT = {
   go(el) { view = el.dataset.v; closeSheet(); render(); window.scrollTo(0, 0); },
@@ -1035,6 +1072,10 @@ document.addEventListener('change', async (e) => {
     const file = el.files[0]; el.value = '';
     try {
       const d = JSON.parse(await file.text());
+      if (d && d.kind === 'sessions-merge') {
+        if (await ask('¿Agregar entrenamientos?', `${d.sessions.length} entrenamientos y ${(d.routines || []).length} rutinas. No se borra nada de lo que ya tenés.`, 'Agregar')) mergeImport(d);
+        return;
+      }
       if (!d || !d.v || !Array.isArray(d.sessions)) throw new Error();
       if (!(await ask('¿Importar backup?', `Tiene ${d.sessions.length} entrenamientos y ${(d.runs || []).length} carreras. Reemplaza los datos actuales.`, 'Importar'))) return;
       const keep = S.watch; S = normalize(d); if (!S.watch.topic) S.watch = keep; save(); render(); toast('Backup importado');
