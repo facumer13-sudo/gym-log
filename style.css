@@ -15,8 +15,9 @@
   --r-sm: 12px;
   color-scheme: light dark;
 }
+/* Oscuro: automático según el sistema, o forzado con data-theme (botón ☀︎/☾) */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #000000;
     --fg: #f2f2f2;
     --mut: #8f8f8f;
@@ -26,6 +27,18 @@
     --elev: #0d0d0d;
   }
 }
+:root[data-theme="dark"] {
+  --bg: #000000;
+  --fg: #f2f2f2;
+  --mut: #8f8f8f;
+  --faint: #555555;
+  --line: #1f1f1f;
+  --soft: #121212;
+  --elev: #0d0d0d;
+  color-scheme: dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
+html.theme-anim, html.theme-anim * { transition: background-color .25s, color .25s, border-color .25s !important; }
 
 /* ============ Base ============ */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -403,3 +416,5 @@ nav button.on::before { content: ""; position: absolute; top: 0; left: 50%; widt
 .guide { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; }
 .guide summary { font-weight: 600; cursor: pointer; padding: 6px 0; }
 .guide-h { font-size: 13px; font-weight: 700; margin: 14px 0 6px; }
+
+.head-btns { display: flex; gap: 2px; }

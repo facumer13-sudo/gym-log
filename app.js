@@ -108,6 +108,8 @@ const I = {
   repeat: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/></svg>',
   save: '<svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg>',
   dumbbell: '<svg viewBox="0 0 24 24"><path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/></svg>',
+  sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>',
+  moon: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>',
   route: '<svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7.5a3 3 0 0 0 0-6h-7a3 3 0 0 1 0-6H16"/></svg>',
 };
 const thumbHTML = (ex, cls = 'thumb') => {
@@ -186,8 +188,20 @@ function render() {
   floating();
 }
 const gearBtn = `<button class="icon" data-a="settings" aria-label="Ajustes">${I.gear}</button>`;
+const themeBtn = () => `<button class="icon" data-a="toggleTheme" aria-label="${isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}">${isDark() ? I.sun : I.moon}</button>`;
 const head = (title, eyebrow = '') =>
-  `<header class="top"><div>${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ''}<h1>${title}</h1></div>${gearBtn}</header>`;
+  `<header class="top"><div>${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ''}<h1>${title}</h1></div><div class="head-btns">${themeBtn()}${gearBtn}</div></header>`;
+
+/* Tema: 'auto' sigue al sistema; 'light'/'dark' lo fuerzan */
+const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+const isDark = () => { const t = S.settings.theme || 'auto'; return t === 'dark' || (t === 'auto' && darkMQ.matches); };
+function applyTheme(animate) {
+  const t = S.settings.theme || 'auto', root = document.documentElement;
+  if (animate) { root.classList.add('theme-anim'); setTimeout(() => root.classList.remove('theme-anim'), 300); }
+  if (t === 'auto') delete root.dataset.theme; else root.dataset.theme = t;
+  $('#themeColor').content = isDark() ? '#000000' : '#ffffff';
+}
+darkMQ.addEventListener('change', () => { if ((S.settings.theme || 'auto') === 'auto') { applyTheme(); render(); } });
 const emptyBox = (icon, title, msg) => `<div class="empty">${icon}<b>${title}</b>${msg}</div>`;
 
 /* ---------- Entrenar ---------- */
@@ -507,6 +521,10 @@ function runForm(id, pre = {}) {
 function vSettings() {
   const base = location.href.split('#')[0];
   return `<header class="top"><div><button class="back" data-a="go" data-v="${ui.prevView}">${I.back}Volver</button><h1>Ajustes</h1></div></header>
+    <h3>Apariencia</h3>
+    <div class="seg">${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([k, l]) => `<button class="${(S.settings.theme || 'auto') === k ? 'on' : ''}" data-a="setTheme" data-t="${k}">${l}</button>`).join('')}</div>
+    <p class="note">Automático sigue el modo de tu iPhone. También podés cambiarlo con el botón ☀︎/☾ de arriba en cada pantalla.</p>
+
     <h3>Descanso entre series</h3>
     <div class="seg">${[60, 90, 120, 180].map((v) => `<button class="${S.settings.rest === v ? 'on' : ''}" data-a="setRest" data-s="${v}">${fmtDur(v)}</button>`).join('')}</div>
     <p class="note">Cuenta regresiva después de cada serie. Durante el descanso podés sumar o restar 15 segundos.</p>
@@ -1022,6 +1040,8 @@ const ACT = {
   /* progreso */
   metric(el) { ui.metric = el.dataset.m; render(); },
   setRest(el) { S.settings.rest = +el.dataset.s; save(); render(); },
+  toggleTheme() { S.settings.theme = isDark() ? 'light' : 'dark'; save(); applyTheme(true); render(); haptic(); },
+  setTheme(el) { S.settings.theme = el.dataset.t; save(); applyTheme(true); render(); },
 
   /* correr */
   runForm(el) { runForm(el.dataset.id || null); },
@@ -1120,6 +1140,7 @@ setInterval(() => {
   floating();
 }, 1000);
 
+applyTheme();
 render();
 handleHash();
 watchSync(false);
