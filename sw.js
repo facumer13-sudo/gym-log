@@ -1,5 +1,5 @@
 // Cache para que la app funcione sin internet. Subí la versión al cambiar archivos.
-const CACHE = 'gymlog-v3';
+const CACHE = 'gymlog-v4';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

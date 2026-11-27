@@ -196,7 +196,7 @@ function vHome() {
       ${weekStrip()}
       <p class="streak">${st ? `<b>${st} ${st === 1 ? 'semana' : 'semanas'}</b> seguidas en movimiento` : '<span class="muted">Entrená o salí a correr esta semana para empezar una racha.</span>'}</p>
     </section>
-    <button class="btn primary xl block" data-a="start">Empezar entrenamiento</button>
+    <button class="btn accent xl block" data-a="start">Empezar entrenamiento</button>
     <div class="sec-head"><h2>Rutinas</h2><button class="link" data-a="newRoutine">+ Nueva</button></div>
     ${S.routines.length ? S.routines.map(routineCard).join('')
       : `<button class="empty" style="width:100%" data-a="newRoutine"><b>Creá tu primera rutina</b>Guardá tus días (Push, Pierna…) para empezar con un toque.</button>`}
@@ -380,7 +380,7 @@ function muscleBalance() {
   S.sessions.filter((s) => s.start >= since).forEach((s) => s.items.forEach((it) => (c[exById(it.exId).group] += it.sets.length)));
   const mx = Math.max(20, ...Object.values(c));
   return GROUPS.filter((g) => g !== 'Otro' || c[g]).map((g) =>
-    `<div class="mb"><span>${g}</span><div class="mb-bar"><i style="width:${(c[g] / mx) * 100}%"></i><em style="left:${(10 / mx) * 100}%"></em></div><b>${c[g]}</b></div>`).join('');
+    `<div class="mb"><span>${g}</span><div class="mb-bar"><i class="${c[g] >= 10 ? 'ok' : ''}" style="width:${(c[g] / mx) * 100}%"></i><em style="left:${(10 / mx) * 100}%"></em></div><b>${c[g]}</b></div>`).join('');
 }
 
 function heatmap() {
@@ -462,7 +462,7 @@ function vRun() {
       <div><b>${best ? pace(best.sec, best.km) : '–'}</b><span>mejor ritmo (min/km)</span></div>
       <div><b>${longest ? fmtNum(longest.km, 1) + ' km' : '–'}</b><span>carrera más larga</span></div>
     </div>
-    <button class="btn primary xl block" data-a="runForm">+ Registrar carrera</button>
+    <button class="btn accent xl block" data-a="runForm">+ Registrar carrera</button>
     <div class="sec-head"><h2>Carreras</h2></div>`;
   if (!S.runs.length) return h + emptyBox(I.route, 'Todavía no hay carreras', 'Cargá distancia y tiempo; el ritmo se calcula solo.');
   return h + `<div class="list">${[...S.runs].reverse().map((r) => `<button class="lrow" data-a="runForm" data-id="${r.id}">
@@ -483,7 +483,7 @@ function runForm(id, pre = {}) {
     <div class="field"><label for="rDate">Fecha</label><input type="date" id="rDate" value="${toISO(r.date)}"></div>
     <div class="field"><label for="rN">Notas</label><input id="rN" value="${esc(r.notes)}" placeholder="Cinta, fondo, intervalos… (opcional)"></div>
     <div class="kpis two" id="rPace" style="display:none"></div>
-    <button class="btn primary xl block" data-a="saveRun" data-id="${id || ''}">Guardar</button>
+    <button class="btn accent xl block" data-a="saveRun" data-id="${id || ''}">Guardar</button>
     ${id ? `<button class="btn ghost block" data-a="delRun" data-id="${id}">Eliminar carrera</button>` : ''}`);
   const upd = () => {
     const km = num($('#rKm').value), sec = num($('#rH').value) * 3600 + num($('#rM').value) * 60 + num($('#rS').value), el = $('#rPace');
@@ -576,7 +576,7 @@ function picker(mode = 'session', onDone = null) {
     <div class="pick-top"><input id="q" type="search" placeholder="Buscar o crear ejercicio" autocomplete="off" autocorrect="off">
       <div class="chips scroll">${['Todos', ...GROUPS].map((g) => `<button class="chip ${g === 'Todos' ? 'on' : ''}" data-a="pickGroup" data-g="${g}">${g}</button>`).join('')}</div></div>
     <div id="plist"></div>
-    <div class="sheet-foot"><button class="btn primary xl block" data-a="pickDone" id="pickBtn" disabled>Elegí ejercicios</button></div>`, 'tall');
+    <div class="sheet-foot"><button class="btn accent xl block" data-a="pickDone" id="pickBtn" disabled>Elegí ejercicios</button></div>`, 'tall');
   renderPick();
   $('#q').addEventListener('input', renderPick);
 }
@@ -623,7 +623,7 @@ function routineEditor() {
       <button class="icon sm" data-a="rtRemove" data-k="${k}" aria-label="Quitar">${I.x}</button></div>`; }).join('')}</div>`
       : '<p class="note">Todavía no agregaste ejercicios.</p>'}
     <button class="btn outline block" data-a="rtAdd">+ Agregar ejercicios</button>
-    <button class="btn primary xl block" data-a="rtSave">Guardar rutina</button>
+    <button class="btn accent xl block" data-a="rtSave">Guardar rutina</button>
     ${d.id ? `<button class="btn ghost block" data-a="rtDelete">Eliminar rutina</button>` : ''}`);
   $('#rtName').addEventListener('input', (e) => (d.name = e.target.value));
 }
@@ -693,7 +693,7 @@ async function finish() {
   sheet(`<div class="done-hero"><div class="badge">${I.check}</div><h2>Entrenamiento completo</h2>
       <p class="muted" style="margin:6px 0 0">${compared ? (improved ? `Mejoraste en ${improved} de ${compared} ejercicios respecto a la vez anterior.` : 'No todos los días se mejora: sumar un entrenamiento más es lo que cuenta.') : 'Ya tenés tu punto de partida para medir el progreso.'}</p></div>
     <div class="kpis"><div><b>${fmtDur((ses.end - ses.start) / 1000)}</b><span>duración</span></div><div><b>${sessionSets(ses)}</b><span>series</span></div><div><b>${fmtNum(sessionVolume(ses), 0)}</b><span>kg de volumen</span></div></div>
-    ${prs.length ? `<h3>Récords</h3>${prs.map((c) => `<div class="pr">★ ${esc(c.pr)}</div>`).join('')}` : ''}
+    ${prs.length ? `<h3>Récords</h3>${prs.map((c) => `<div class="pr"><span class="star">★</span> ${esc(c.pr)}</div>`).join('')}` : ''}
     <h3>Vs la vez anterior</h3>
     <div>${cmp.map((c) => `<div class="cmp">${thumbHTML(c.ex)}<span class="grow">${esc(c.ex.name)}</span><span class="tag ${c.up ? 'up' : ''}">${c.tag}</span></div>`).join('')}</div>
     ${ses.routineId ? '' : `<button class="btn outline block" data-a="saveRoutine" data-id="${ses.id}">Guardar como rutina</button>`}
@@ -963,4 +963,4 @@ render();
 handleHash();
 window.addEventListener('hashchange', handleHash);
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navi

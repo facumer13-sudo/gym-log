@@ -7,6 +7,9 @@
   --line: #ebebeb;
   --soft: #f4f4f4;
   --elev: #ffffff;
+  --accent: #ff5a1f;      /* foco: acción principal, logros, lo que está pasando ahora */
+  --on-accent: #0b0b0b;   /* texto sobre el acento (contraste 6,3:1) */
+  --accent-soft: rgba(255, 90, 31, .14);
   --nav-h: 62px;
   --r: 16px;
   --r-sm: 12px;
@@ -349,7 +352,4 @@ nav button.live::after { content: ""; position: absolute; top: 9px; left: calc(5
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 60;
   top: calc(env(safe-area-inset-top) + 12px);
   background: var(--fg); color: var(--bg); padding: 11px 18px; border-radius: 99px; font-size: 14px; font-weight: 600;
-  animation: drop .25s cubic-bezier(.2,.8,.2,1); box-shadow: 0 6px 24px rgba(0,0,0,.18); white-space: nowrap;
-}
-#toast[hidden] { display: none; }
-@keyframes drop { from { transform: translate(-50%, -20px); opacity: 0; } }
+  animation: drop
