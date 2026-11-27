@@ -395,3 +395,11 @@ nav button.on::before { content: ""; position: absolute; top: 0; left: 50%; widt
 .steps li { margin-bottom: 8px; }
 .steps b { color: var(--fg); }
 .steps code { background: var(--soft); padding: 1px 6px; border-radius: 6px; font-size: 12px; word-break: break-all; color: var(--fg); }
+
+/* ============ Apple Watch ============ */
+.copybox { display: flex; align-items: center; gap: 10px; width: 100%; background: var(--soft); border-radius: var(--r-sm); padding: 10px 12px; margin: 6px 0 12px; }
+.copybox code { flex: 1; min-width: 0; font-size: 12px; word-break: break-all; text-align: left; font-family: ui-monospace, Menlo, monospace; }
+.copybox span { font-size: 13px; font-weight: 600; color: var(--fg); flex-shrink: 0; }
+.guide { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; }
+.guide summary { font-weight: 600; cursor: pointer; padding: 6px 0; }
+.guide-h { font-size: 13px; font-weight: 700; margin: 14px 0 6px; }
