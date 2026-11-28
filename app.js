@@ -7,7 +7,7 @@ const GROUPS = ['Pecho', 'Espalda', 'Piernas', 'Hombros', 'Brazos', 'Core', 'Otr
 const SEED = [
   ['Press banca', 'Pecho'], ['Press inclinado mancuernas', 'Pecho'], ['Aperturas', 'Pecho'], ['Fondos', 'Pecho'],
   ['Dominadas', 'Espalda'], ['Jalón al pecho', 'Espalda'], ['Remo con barra', 'Espalda'], ['Remo con mancuerna', 'Espalda'],
-  ['Remo en polea', 'Espalda'], ['Peso muerto', 'Espalda'],
+  ['Remo en polea', 'Espalda'], ['Remo en máquina a un brazo', 'Espalda'], ['Peso muerto', 'Espalda'],
   ['Sentadilla', 'Piernas'], ['Prensa', 'Piernas'], ['Peso muerto rumano', 'Piernas'], ['Hip thrust', 'Piernas'],
   ['Zancadas', 'Piernas'], ['Extensión de cuádriceps', 'Piernas'], ['Curl femoral', 'Piernas'], ['Gemelos', 'Piernas'],
   ['Press militar', 'Hombros'], ['Elevaciones laterales', 'Hombros'], ['Face pull', 'Hombros'],
@@ -19,7 +19,7 @@ const SEED = [
 const IMGS = {
   'aperturas': 'aperturas', 'press inclinado mancuernas': 'press-inclinado-mancuernas', 'press banca': 'press-banca', 'fondos': 'fondos',
   'dominadas': 'dominadas', 'jalon al pecho': 'jalon-al-pecho', 'remo con barra': 'remo-con-barra', 'remo con mancuerna': 'remo-con-mancuerna',
-  'remo en polea': 'remo-en-polea', 'peso muerto': 'peso-muerto', 'sentadilla': 'sentadilla', 'prensa': 'prensa',
+  'remo en polea': 'remo-en-polea', 'remo en maquina a un brazo': 'remo-maquina-un-brazo', 'peso muerto': 'peso-muerto', 'sentadilla': 'sentadilla', 'prensa': 'prensa',
   'peso muerto rumano': 'peso-muerto-rumano', 'hip thrust': 'hip-thrust', 'zancadas': 'zancadas', 'extension de cuadriceps': 'extension-de-cuadriceps',
   'curl femoral': 'curl-femoral', 'gemelos': 'gemelos', 'press militar': 'press-militar', 'elevaciones laterales': 'elevaciones-laterales',
   'face pull': 'face-pull', 'curl biceps': 'curl-biceps', 'curl martillo': 'curl-martillo', 'extension triceps polea': 'extension-triceps-polea',
@@ -172,6 +172,22 @@ function streak() {
   while (weeks.has(w)) { n++; w = weekStart(addWeeks(w, -1)); }
   return n;
 }
+function activeDaysThisWeek() {
+  const ws = weekStart(Date.now()), days = new Set();
+  S.sessions.forEach((s) => { if (!s.undated && s.start >= ws) days.add(dayKey(s.start)); });
+  S.runs.forEach((r) => { if (r.date >= ws) days.add(dayKey(r.date)); });
+  return days.size;
+}
+// La racha cuenta semanas seguidas con al menos un entrenamiento o carrera.
+// Con menos de 2 semanas no es una racha real: mostramos los días activos de esta semana.
+function streakInfo() {
+  const st = streak(), d = activeDaysThisWeek();
+  if (st >= 2) return { num: st, label: 'semanas seguidas activo', line: `<b>${st} semanas seguidas</b> en movimiento` };
+  return {
+    num: d, label: d === 1 ? 'día activo esta semana' : 'días activos esta semana',
+    line: d ? `<b>${d} ${d === 1 ? 'día activo' : 'días activos'}</b> esta semana · la próxima semana empieza tu racha` : '<span class="muted">Entrená o salí a correr esta semana para empezar una racha.</span>',
+  };
+}
 const sessionVolume = (s) => s.items.reduce((a, it) => a + it.sets.reduce((b, x) => b + x.w * x.r, 0), 0);
 const sessionSets = (s) => s.items.reduce((a, it) => a + it.sets.length, 0);
 const routineLast = (r) => { const ss = S.sessions.filter((s) => s.routineId === r.id); const d = ss.filter((s) => !s.undated); return d.length ? d[d.length - 1].start : ss.length ? -1 : null; };
@@ -216,7 +232,7 @@ function vHome() {
     <section class="card">
       <div class="card-head"><b>Esta semana</b><span class="small muted">${plural(wk, 'sesión', 'sesiones')}${km ? ` · ${fmtNum(km, 1)} km` : ''}</span></div>
       ${weekStrip()}
-      <p class="streak">${st ? `<b>${st} ${st === 1 ? 'semana' : 'semanas'}</b> seguidas en movimiento` : '<span class="muted">Entrená o salí a correr esta semana para empezar una racha.</span>'}</p>
+      <p class="streak">${streakInfo().line}</p>
     </section>
     <button class="btn accent xl block" data-a="start">Empezar entrenamiento</button>
     <div class="sec-head"><h2>Rutinas</h2><button class="link" data-a="newRoutine">+ Nueva</button></div>
@@ -347,7 +363,7 @@ function vProgress() {
   let h = head('Progreso') + `
     <section class="card">
       <div class="card-head"><b>Constancia</b><span class="small muted">últimas 16 semanas</span></div>
-      <div class="hero-num">${st}<small>${st === 1 ? 'semana seguida' : 'semanas seguidas'}</small></div>
+      <div class="hero-num">${streakInfo().num}<small>${streakInfo().label}</small></div>
       ${heatmap()}
       <div class="legend"><span><i style="background:var(--fg)"></i>Gimnasio</span><span><i style="background:var(--faint)"></i>Correr</span></div>
       <div class="kpis two" style="margin-bottom:0"><div><b>${last30}</b><span>entrenamientos en 30 días</span></div><div><b>${fmtNum(per, 1)}</b><span>por semana (prom. 8 sem.)</span></div></div>
@@ -846,7 +862,7 @@ function mergeImport(d) {
 }
 
 /* Datos incluidos con la app que se agregan solos una única vez (data/*.json) */
-const AUTO_IMPORTS = ['previos'];
+const AUTO_IMPORTS = ['previos', 'remo-maquina'];
 async function autoImports() {
   S.imported = S.imported || [];
   for (const name of AUTO_IMPORTS) {
@@ -857,7 +873,7 @@ async function autoImports() {
       const d = await r.json();
       S.imported.push(name);
       mergeImport(d);
-      toast('Se agregaron tus entrenamientos anteriores');
+      toast(d.toast || 'Se agregaron tus entrenamientos anteriores');
     } catch (e) { /* sin conexión: se intenta la próxima vez */ }
   }
 }

@@ -1,0 +1,13 @@
+{
+ "kind": "sessions-merge",
+ "v": 1,
+ "exercises": [
+  {
+   "name": "Remo en máquina a un brazo",
+   "group": "Espalda"
+  }
+ ],
+ "routines": [],
+ "sessions": [],
+ "toast": "Nuevo ejercicio: Remo en máquina a un brazo"
+}
